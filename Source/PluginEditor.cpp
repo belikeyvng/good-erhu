@@ -90,7 +90,7 @@ ErhuEditor::ErhuEditor (ErhuProcessor& p) : AudioProcessorEditor (&p), processor
         addAndMakeVisible (b);
     }
 
-    setSize (960, 620);
+    setSize (960, 700);
     startTimerHz (30);
     timerCallback();
 }
@@ -166,9 +166,9 @@ void ErhuEditor::paint (juce::Graphics& g)
     g.setColour (kText);
     g.setFont (juce::Font (juce::FontOptions (11.0f)));
     g.drawText ("ARTICULATION  (keyswitch notes, or click)", 24, 128, 400, 14, juce::Justification::left);
-    g.drawText ("BOW & TONE", 24, 214, 300, 14, juce::Justification::left);
-    g.drawText ("VIBRATO & SLIDES", 24, 346, 300, 14, juce::Justification::left);
-    g.drawText ("ARTICULATION & ENVELOPE", 24, 478, 300, 14, juce::Justification::left);
+    g.drawText ("BOW & TONE", 24, 228, 300, 14, juce::Justification::left);
+    g.drawText ("VIBRATO & SLIDES", 24, 378, 300, 14, juce::Justification::left);
+    g.drawText ("ARTICULATION & ENVELOPE", 24, 528, 300, 14, juce::Justification::left);
 }
 
 void ErhuEditor::resized()
@@ -182,11 +182,11 @@ void ErhuEditor::resized()
 
     // three rows of six knobs
     const int colW = (getWidth() - 48) / 6;
-    const int rowTop[3] = { 230, 362, 494 };
+    const int rowTop[3] = { 246, 396, 546 };
     for (size_t i = 0; i < knobs.size(); ++i)
     {
         const int r = (int) i / 6, c = (int) i % 6;
-        juce::Rectangle<int> cell (24 + c * colW, rowTop[r], colW, 120);
+        juce::Rectangle<int> cell (24 + c * colW, rowTop[r], colW, 132);
         knobs[i]->label.setBounds (cell.removeFromTop (16));
         knobs[i]->slider.setBounds (cell);
     }
