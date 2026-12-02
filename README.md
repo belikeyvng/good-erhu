@@ -1,25 +1,41 @@
-# good-erhu
-Physical-modelling Chinese erhu VST3 instrument: a bowed-string waveguide with a skin/soundbox body, legato slides, scoops, tremolo, vibrato and human imperfections. Built with JUCE.
+# Erhu Physical  (VST3 instrument, physical-modelling bowed string)
 
-A monophonic VST3 instrument that models the Chinese erhu with physical modelling instead of samples. The aim is a thin, sharp, graceful tone, with the slides, vibrato and bowing noises of a real player.
+Monophonic erhu: bowed-string waveguide + skin/soundbox resonator + a performance layer
+(legato portamento, scoops, fall-offs, tremolo, vibrato, expression, human imperfections).
 
-# How it works
+## Build on Windows (Visual Studio 2022, CMake, Git installed)
+    cmake -B build -G "Visual Studio 17 2022" -A x64
+    cmake --build build --config Release
+The first configure downloads JUCE 8.0.4 automatically (internet needed, a few minutes).
+Result:  build\ErhuPhysical_artefacts\Release\VST3\Erhu Physical.vst3
+Copy that folder to  C:\Program Files\Common Files\VST3\  (needs admin), then in FL Studio:
+Options > Manage plugins > Find plugins (or "Verify plugins"). It appears as an instrument.
+A standalone app is built too (build\ErhuPhysical_artefacts\Release\Standalone) for quick testing.
 
-String: a digital waveguide with a stick-slip bow-friction model. The bow tracks the vibrating length of the string, as a real player's does, so even very soft playing stays stable.
-Body: parallel resonators stand in for the python-skin membrane and soundbox. These are placeholder values for now, to be fitted against real erhu recordings.
-Performance layer: legato portamento, scoops, fall-offs, tremolo (rapid bow reversals), vibrato, expression, and humanizing (timing and tuning drift, bow-change thumps, finger rustle, occasional scratchy attacks).
+## Build in the cloud instead (nothing big to install)
+1. Make a free GitHub account, create a new repository, upload everything in this folder
+   (including the hidden .github folder - drag the whole folder onto the upload page).
+2. Open the repository's Actions tab. "Build Windows VST3" runs by itself (about 5-10 minutes).
+3. Click the finished run, download the artifact "ErhuPhysical-VST3" (a small zip), unzip it, and
+   copy "Erhu Physical.vst3" to C:\Program Files\Common Files\VST3\ .
+If the run fails, open it, copy the red error lines, and send them over.
 
-# Playing it
+## Playing it
+Notes D4 (MIDI 62) to A6 (MIDI 93) are the real erhu range. Below D4 or above ~A6 the string can
+jump an octave. Overlapping notes = legato (slide). Separate notes = new bow stroke.
 
-Velocity sets bow dynamics and attack softness.
-CC1 sets vibrato depth and CC11 shapes crescendos.
-Pitch bend glides.
-Overlapping notes slide into each other, and separate notes start a new bow stroke.
-Five articulations, switched by silent keyswitch notes or the on-screen buttons: Sustain, Tremolo, Scoop, Fall-off, Staccato.
-The real erhu range is D4–A6; the plugin is not reliable outside it.
+Keyswitches (FL Studio naming, C5 = middle C; they make no sound):
+    C2  Sustain      C#2 Tremolo      D2  Scoop       D#2 Fall-off     E2  Staccato
+(you can also click the articulation buttons in the plugin)
 
-Interface: 17 knobs for bow pressure, bow position, brightness, body, noise, humanize, vibrato, portamento, scoop, tremolo speed, pitch-bend range, attack, release and master level. There is also a legato switch.
+MIDI:  velocity = bow dynamics & attack softness   CC1 = vibrato depth   CC11 = expression (crescendo)
+       pitch bend = glide (range set by the BEND knob)   CC123 = all notes off
 
-Status: early prototype. The sound engine has been tested offline for pitch accuracy and string stability across the range. The JUCE plugin shell was written but not yet compiled, and the sound has not been compared with real erhu recordings. The 95%-realism target is still ahead of us.
+## Offline engine tests (no JUCE needed; any C++17 compiler)
+    g++ -O2 -std=c++17 Tests/test_sweep.cpp -o test_sweep && ./test_sweep 44100 0.8 0.35
+Also test_onset, test_rates, and test_engine (renders WAVs of MIDI-style scenarios).
 
-Building: CMake and JUCE 8, with a GitHub Actions workflow that builds the Windows VST3 in the cloud.
+## Layout
+    Source/ErhuEngine.h      the whole instrument (header only, no JUCE; real-time safe)
+    Source/Plugin*.{h,cpp}   JUCE wrapper: MIDI, keyswitches, parameters, editor
+    reference/erhu_proto.py  the Python prototype the engine was ported from
