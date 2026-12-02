@@ -1,0 +1,22 @@
+name: Build Windows VST3
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure (downloads JUCE automatically)
+        run: cmake -B build -G "Visual Studio 17 2022" -A x64
+      - name: Build
+        run: cmake --build build --config Release --parallel
+      - name: Collect the plugin
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item -Recurse "build/ErhuPhysical_artefacts/Release/VST3/*" dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ErhuPhysical-VST3
+          path: dist
