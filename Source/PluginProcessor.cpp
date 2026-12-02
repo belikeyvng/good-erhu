@@ -4,6 +4,47 @@
 using Param = juce::AudioParameterFloat;
 using Range = juce::NormalisableRange<float>;
 
+namespace
+{
+struct PresetValue { const char* id; float value; };
+struct PresetDef { const char* name; std::vector<PresetValue> values; };
+
+const std::vector<PresetDef>& presetList()
+{
+    static const std::vector<PresetDef> list = {
+        { "Default", {} },
+        { "Sharp Solo",        { { "brightness", 0.70f }, { "body", 1.10f }, { "vibAuto", 24.0f }, { "pressure", 0.02f } } },
+        { "Soft Lyrical",      { { "brightness", 0.35f }, { "vibAuto", 22.0f }, { "vibRate", 5.0f }, { "vibDelay", 0.45f },
+                                 { "porta", 0.22f }, { "attack", 0.09f }, { "release", 0.18f }, { "noise", 0.8f } } },
+        { "Dark Mellow",       { { "brightness", 0.20f }, { "body", 1.30f }, { "vibAuto", 18.0f }, { "porta", 0.20f }, { "attack", 0.10f } } },
+        { "Expressive Slides", { { "porta", 0.30f }, { "scoopC", 300.0f }, { "scoopT", 0.20f }, { "human", 0.7f }, { "vibAuto", 26.0f } } },
+        { "Clean Studio",      { { "human", 0.15f }, { "noise", 0.5f }, { "vibAuto", 16.0f } } },
+    };
+    return list;
+}
+}
+
+int ErhuProcessor::getNumPrograms() { return (int) presetList().size(); }
+
+const juce::String ErhuProcessor::getProgramName (int index)
+{
+    const auto& l = presetList();
+    return (index >= 0 && index < (int) l.size()) ? juce::String (l[(size_t) index].name) : juce::String();
+}
+
+void ErhuProcessor::setCurrentProgram (int index)
+{
+    const auto& l = presetList();
+    if (index < 0 || index >= (int) l.size()) return;
+    currentPreset = index;
+    for (auto* p : getParameters())                         // start from defaults ...
+        if (auto* rp = dynamic_cast<juce::RangedAudioParameter*> (p))
+            rp->setValueNotifyingHost (rp->getDefaultValue());
+    for (const auto& v : l[(size_t) index].values)          // ... then apply the preset
+        if (auto* rp = apvts.getParameter (v.id))
+            rp->setValueNotifyingHost (rp->convertTo0to1 (v.value));
+}
+
 juce::AudioProcessorValueTreeState::ParameterLayout ErhuProcessor::createLayout()
 {
     juce::AudioProcessorValueTreeState::ParameterLayout l;
@@ -115,6 +156,10 @@ void ErhuProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBu
     const int req = uiArticulationRequest.exchange (-1);
     if (req >= 0) { engine.setArticulation (req); activeArticulation.store (req); }
 
+    keyboardState.processNextMidiBuffer (midi, 0, numSamples, true);   // on-screen keyboard <-> host MIDI
+    const float ub = uiBend.load();
+    if (ub != lastUiBend) { engine.setPitchBend (ub); lastUiBend = ub; }
+
     float* left = buffer.getWritePointer (0);
     int pos = 0;
     for (const auto metadata : midi)
@@ -124,6 +169,9 @@ void ErhuProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBu
         handleMidi (metadata.getMessage());
     }
     for (; pos < numSamples; ++pos) left[pos] = engine.tick();
+
+    displayMidi.store ((float) engine.getPitchMidi());
+    displayLevel.store ((float) juce::jlimit (0.0, 1.0, engine.getLevel() / 0.2));
 
     // the instrument is mono; duplicate to the other channel(s)
     for (int ch = 1; ch < buffer.getNumChannels(); ++ch)
