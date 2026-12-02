@@ -198,6 +198,8 @@ public:
     // ---- MIDI-ish input ---------------------------------------------------------
     void setArticulation (int a) { artic = (a >= 0 && a < kNumArticulations) ? a : 0; }
     int  getArticulation() const { return artic; }
+    double getPitchMidi() const { return outMidi; }   // current sounding pitch incl. vibrato/bend (for UI)
+    double getLevel() const { return ampS; }           // smoothed bow-speed level (for UI)
     void setModWheel (double v01)   { cc1 = clampd (v01, 0, 1); }
     void setExpression (double v01) { expr = clampd (v01, 0, 1); updateDynTarget(); }
     void setPitchBend (double n)    { bendNorm = clampd (n, -1, 1); }
@@ -353,6 +355,7 @@ public:
         // near the pitch extremes of the instrument the string flips to its octave if driven hard;
         // ease the bow speed there, only at high dynamics (soft playing needs the full drive)
         const double midiF = 69.0 + cents / 100.0;
+        outMidi = midiF;
         const double ext = std::max (clampd ((57.0 - midiF) / 4.0, 0.0, 1.0), clampd ((midiF - 90.0) / 3.0, 0.0, 1.0));
         const double extTrim = 1.0 - 0.40 * clampd (dyn / 0.7, 0.0, 1.0) * ext;
         double vel = dirn * ampP / strokeK * driveTrim * extTrim * (1.0 + 0.04 * depth / 30.0 * lfo);
@@ -494,7 +497,7 @@ private:
     double baseCents = 0, prevBase = 0, settleC = 0;
     double gS = 0, gE = 0, gT = 0, gDur = 0, gOvershoot = 0;
     bool fallActive = false; double fallT = 0, fallDur = 0.35;
-    double lfoPhase = 0, lfoRate = 5.4;
+    double lfoPhase = 0, lfoRate = 5.4, outMidi = 69.0;
     double tremPhase = 0, tremAmp = 1.0; long tremCycle = -1;
 };
 
