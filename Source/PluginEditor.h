@@ -21,7 +21,24 @@ inline const juce::Colour kCream  { 0xfff0dcc0 };
 inline const juce::Colour kWoodLo { 0xff4a2e19 };
 inline const juce::Colour kWoodHi { 0xff6a4527 };
 inline const juce::Colour kPanel  { 0xff0a1f1c };
+
+// icons that show what a control does
+enum Icon { iSustain, iTremolo, iScoop, iFall, iStaccato,
+            iPressure, iBowPos, iBright, iBody, iNoise, iHuman,
+            iVibDepth, iVibRate, iVibDelay,
+            iPorta, iScoopTime, iBend,
+            iTremRate, iAttack, iRelease, iOutput };
+void drawIcon (juce::Graphics&, juce::Rectangle<float> area, int icon, juce::Colour colour);
 }
+
+class IconComp : public juce::Component
+{
+public:
+    void setIcon (int i) { icon = i; repaint(); }
+    void paint (juce::Graphics& g) override { erhuui::drawIcon (g, getLocalBounds().toFloat().reduced (1.0f), icon, erhuui::kCream); }
+private:
+    int icon = 0;
+};
 
 class ErhuLookAndFeel : public juce::LookAndFeel_V4
 {
@@ -52,12 +69,13 @@ private:
 class ArtButton : public juce::Button
 {
 public:
-    ArtButton (const juce::String& chinese, const juce::String& english, const juce::String& keyName);
+    ArtButton (int iconId, const juce::String& english, const juce::String& keyName);
     void setActive (bool a) { if (a != active) { active = a; repaint(); } }
     void paintButton (juce::Graphics&, bool isMouseOver, bool isButtonDown) override;
 
 private:
-    juce::String cnName, enName, key;
+    int icon;
+    juce::String enName, key;
     bool active = false;
 };
 
@@ -85,14 +103,15 @@ private:
     struct Knob
     {
         juce::Slider slider;
-        juce::Label cnLabel, enLabel, valLabel;
+        IconComp icon;
+        juce::Label enLabel, valLabel;
         std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> attachment;
         std::function<juce::String (double)> format;
         int row = 0, column = 0;     // column counts cells including the gap between groups
     };
 
     void timerCallback() override;
-    void addKnob (const char* paramId, const juce::String& chinese, const char* english, Fmt fmt, int row, int column);
+    void addKnob (const char* paramId, int iconId, const char* english, Fmt fmt, int row, int column);
 
     ErhuProcessor& processor;
     ErhuLookAndFeel laf;
