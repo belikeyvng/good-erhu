@@ -26,20 +26,25 @@ public:
     bool isMidiEffect() const override { return false; }
     double getTailLengthSeconds() const override { return 0.6; }
 
-    int getNumPrograms() override { return 1; }
-    int getCurrentProgram() override { return 0; }
-    void setCurrentProgram (int) override {}
-    const juce::String getProgramName (int) override { return {}; }
+    // factory presets
+    int getNumPrograms() override;
+    int getCurrentProgram() override { return currentPreset; }
+    void setCurrentProgram (int index) override;
+    const juce::String getProgramName (int index) override;
     void changeProgramName (int, const juce::String&) override {}
 
     void getStateInformation (juce::MemoryBlock& destData) override;
     void setStateInformation (const void* data, int sizeInBytes) override;
 
     juce::AudioProcessorValueTreeState apvts;
+    juce::MidiKeyboardState keyboardState;          // on-screen keyboard <-> audio
 
     // UI <-> audio thread communication (lock-free)
-    std::atomic<int> activeArticulation { 0 };     // written by audio thread, read by UI
-    std::atomic<int> uiArticulationRequest { -1 }; // written by UI, consumed by audio thread
+    std::atomic<int>   activeArticulation { 0 };      // audio -> UI
+    std::atomic<int>   uiArticulationRequest { -1 };  // UI -> audio
+    std::atomic<float> displayMidi { 69.0f };         // audio -> UI : sounding pitch (MIDI note, fractional)
+    std::atomic<float> displayLevel { 0.0f };         // audio -> UI : 0..1
+    std::atomic<float> uiBend { 0.0f };               // UI -> audio : pitch-bend strip, -1..1
 
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
@@ -47,6 +52,8 @@ private:
     void pullParameters();
 
     erhu::Engine engine;
+    int currentPreset = 0;
+    float lastUiBend = 0.0f;
 
     std::atomic<float>* pMaster = nullptr; std::atomic<float>* pVibAuto = nullptr; std::atomic<float>* pVibRate = nullptr;
     std::atomic<float>* pVibDelay = nullptr; std::atomic<float>* pPressure = nullptr; std::atomic<float>* pBowPos = nullptr;
